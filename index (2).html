@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WANDERER</title>
+  <meta name="description" content="Create your hero, choose your world, compose your melody — then explore."/>
+
+  <!-- React + ReactDOM (production) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel standalone for JSX transform in browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #07070f; }
+    #root { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// GLOBAL STYLES
+// ═══════════════════════════════════════════════════════════════════════════════
+const GlobalStyles = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Space+Mono:wght@400;700&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width:100%; height:100%; overflow:hidden; background:#07070f; }
+
+    @keyframes twinkle    { 0%,100%{opacity:.08;transform:scale(.6)} 50%{opacity:.8;transform:scale(1.3)} }
+    @keyframes fadeUp     { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeIn     { from{opacity:0} to{opacity:1} }
+    @keyframes float      { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    @keyframes floatSlow  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+    @keyframes glitch1    { 0%,100%{clip-path:inset(0 0 95% 0)} 20%{clip-path:inset(30% 0 50% 0)} 40%{clip-path:inset(70% 0 10% 0)} 60%{clip-path:inset(5% 0 80% 0)} 80%{clip-path:inset(50% 0 30% 0)} }
+    @keyframes glitch2    { 0%,100%{clip-path:inset(80% 0 0 0);transform:translate(-3px)} 25%{clip-path:inset(20% 0 60% 0);transform:translate(3px)} 50%{clip-path:inset(55% 0 25% 0);transform:translate(-2px)} 75%{clip-path:inset(10% 0 75% 0);transform:translate(2px)} }
+    @keyframes scanline   { 0%{transform:translateY(-100%)} 100%{transform:translateY(100vh)} }
+    @keyframes shadowPulse{ 0%,100%{opacity:.3;transform:scaleX(1)} 50%{opacity:.15;transform:scaleX(.85)} }
+    @keyframes blinkEye   { 0%,92%,100%{transform:scaleY(1)} 96%{transform:scaleY(.08)} }
+    @keyframes flowerSway { 0%,100%{transform-origin:bottom center;transform:rotate(-4deg)} 50%{transform-origin:bottom center;transform:rotate(4deg)} }
+    @keyframes cloudDrift { 0%{transform:translateX(0)} 100%{transform:translateX(60px)} }
+    @keyframes cloudDrift2{ 0%{transform:translateX(0)} 100%{transform:translateX(-40px)} }
+    @keyframes sunPulse   { 0%,100%{filter:drop-shadow(0 0 30px rgba(255,200,50,.5))} 50%{filter:drop-shadow(0 0 70px rgba(255,200,50,.9))} }
+    @keyframes moonGlow   { 0%,100%{filter:drop-shadow(0 0 18px rgba(200,220,255,.5))} 50%{filter:drop-shadow(0 0 38px rgba(200,220,255,.9))} }
+    @keyframes aurora     { 0%,100%{opacity:.15;transform:scaleX(1) skewX(0deg)} 33%{opacity:.35;transform:scaleX(1.05) skewX(2deg)} 66%{opacity:.2;transform:scaleX(.96) skewX(-1deg)} }
+    @keyframes firefly    { 0%,100%{opacity:0;transform:translate(0,0)} 25%{opacity:.9;transform:translate(8px,-12px)} 50%{opacity:.4;transform:translate(-6px,-20px)} 75%{opacity:.8;transform:translate(10px,-8px)} }
+    @keyframes rainFall   { 0%{transform:translateY(-40px);opacity:.7} 100%{transform:translateY(110vh);opacity:.05} }
+    @keyframes ripple     { 0%{r:2;opacity:.8;stroke-width:1.5} 100%{r:14;opacity:0;stroke-width:.3} }
+    @keyframes lightning  { 0%,90%,100%{opacity:0} 91%,93%,95%{opacity:.9} 92%,94%{opacity:0} }
+    @keyframes fogDrift   { 0%{transform:translateX(-5%);opacity:.3} 50%{transform:translateX(5%);opacity:.6} 100%{transform:translateX(-5%);opacity:.3} }
+    @keyframes pulseRing  { 0%{transform:scale(1);opacity:.8} 100%{transform:scale(2.2);opacity:0} }
+    @keyframes activeCell { 0%{box-shadow:0 0 0 0 rgba(255,255,255,.4)} 100%{box-shadow:0 0 0 18px rgba(255,255,255,0)} }
+    @keyframes noteFloat  { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-60px) scale(.5)} }
+    @keyframes waveAnim   { 0%,100%{transform:scaleY(.3)} 50%{transform:scaleY(1)} }
+    @keyframes playHead   { 0%{opacity:.5} 50%{opacity:1} 100%{opacity:.5} }
+    @keyframes shimmer    { 0%{opacity:.4} 50%{opacity:1} 100%{opacity:.4} }
+    @keyframes walkLeg    { 0%,100%{transform:rotate(22deg)} 50%{transform:rotate(-22deg)} }
+    @keyframes walkArm    { 0%,100%{transform:rotate(-20deg)} 50%{transform:rotate(20deg)} }
+    @keyframes bodyBob    { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+    @keyframes objectBob  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    @keyframes screenIn   { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes screenOut  { from{opacity:1;transform:translateY(0)} to{opacity:0;transform:translateY(-24px)} }
+
+    .btn { transition:all .18s; cursor:pointer; }
+    .btn:hover { transform:scale(1.04); }
+    .btn:active { transform:scale(.96); }
+    .cell { transition:background .12s,box-shadow .12s,transform .1s; cursor:pointer; }
+    .cell:hover { transform:scale(1.06); }
+    .cell:active { transform:scale(.93); }
+    .color-dot { transition:all .2s; cursor:pointer; }
+    .color-dot:hover { transform:scale(1.2); }
+    ::-webkit-scrollbar { width:3px; }
+    ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.15); border-radius:2px; }
+  `}</style>
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// STARS BACKGROUND (shared)
+// ═══════════════════════════════════════════════════════════════════════════════
+const Stars = ({ count = 40 }) => (
+  <>
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i} style={{
+        position: "fixed", pointerEvents: "none", zIndex: 0,
+        left: `${(i * 137.5) % 100}%`, top: `${(i * 97.3) % 92}%`,
+        width: `${.4 + (i * 31) % 7 * .18}px`, height: `${.4 + (i * 31) % 7 * .18}px`,
+        borderRadius: "50%", background: "rgba(255,255,255,.55)",
+        animation: `twinkle ${(i * .7) % 3 + 2}s ease-in-out infinite`,
+        animationDelay: `${(i * .23) % 4}s`
+      }} />
+    ))}
+  </>
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PRELOADER
+// ═══════════════════════════════════════════════════════════════════════════════
+const Preloader = ({ onDone }) => {
+  const [pct, setPct] = useState(0);
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    let v = 0;
+    const id = setInterval(() => {
+      v += Math.random() * 4 + 1;
+      if (v >= 100) { v = 100; clearInterval(id); setOut(true); setTimeout(onDone, 850); }
+      setPct(Math.floor(v));
+    }, 55);
+    return () => clearInterval(id);
+  }, [onDone]);
+  return (
+    <div style={{
+      position: "fixed", inset: 0, background: "#07070f", zIndex: 9999,
+      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+      transition: out ? "opacity .8s ease" : "none", opacity: out ? 0 : 1,
+      pointerEvents: out ? "none" : "all"
+    }}>
+      <Stars count={50} />
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, height: 2,
+          background: "linear-gradient(90deg,transparent,rgba(255,255,255,.05),transparent)",
+          animation: "scanline 3s linear infinite" }} />
+      </div>
+      <p style={{ fontFamily: "'Space Mono',monospace", fontSize: 10, letterSpacing: 6,
+        color: "rgba(255,255,255,.3)", marginBottom: 48, textTransform: "uppercase" }}>
+        Entering the world
+      </p>
+      <div style={{ position: "relative", marginBottom: 64 }}>
+        {["white", "#63B3ED", "#FC8181"].map((col, i) => (
+          <h1 key={i} style={{
+            position: i === 0 ? "relative" : "absolute", inset: 0,
+            fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(52px,10vw,96px)",
+            fontWeight: 300, letterSpacing: 12, color: col,
+            opacity: i === 0 ? 1 : i === 1 ? .6 : .4,
+            animation: i === 1 ? "glitch1 4s infinite" : i === 2 ? "glitch2 4s infinite .2s" : "none"
+          }}>WANDERER</h1>
+        ))}
+      </div>
+      <div style={{ width: "min(360px,80vw)", height: 1, background: "rgba(255,255,255,.1)", position: "relative" }}>
+        <div style={{ position: "absolute", top: 0, left: 0, height: "100%", background: "white",
+          transition: "width .1s linear", width: `${pct}%` }} />
+        <div style={{ position: "absolute", top: 0, left: `${pct}%`, width: 4, height: 4,
+          borderRadius: "50%", background: "white", transform: "translate(-50%,-1.5px)",
+          boxShadow: "0 0 8px white" }} />
+      </div>
+      <p style={{ fontFamily: "'Space Mono',monospace", fontSize: 13, letterSpacing: 4,
+        color: "rgba(255,255,255,.5)", marginTop: 20 }}>{String(pct).padStart(3, "0")}%</p>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CHARACTER DATA & SVG
+// ═══════════════════════════════════════════════════════════════════════════════
+const SKINS = {
+  light:  { base:"#FDDBB4", shadow:"#F0BC8F", blush:"#F4A0A0", lip:"#D4707A", nose:"#E8967A" },
+  medium: { base:"#E8A878", shadow:"#D48C5A", blush:"#D4806A", lip:"#B85A5A", nose:"#C87050" },
+  tan:    { base:"#C68642", shadow:"#A86830", blush:"#B8604A", lip:"#904040", nose:"#A05030" },
+  dark:   { base:"#8D5524", shadow:"#6B3A10", blush:"#7A3A28", lip:"#5A2828", nose:"#6A3018" },
+};
+const HAIR_COLORS = {
+  black:"#1a1008", brown:"#5C3317", blonde:"#D4A017", red:"#8B2020",
+  white:"#d8d8d8", blue:"#1a3a8f", pink:"#d4509a", green:"#1a7a3a",
+};
+const STYLE_PAL = (color) => ({
+  casual:     { shirt:color, pants:"#3d4f6b", belt:"#1a1a1a", shoes:"#2c2c2c", lace:"#f0f0f0" },
+  punk:       { shirt:"#111", pants:"#1a1a1a", belt:color, shoes:color, lace:"#111" },
+  elegant:    { shirt:color, pants:"#0d0d1a", belt:"#8B7355", shoes:"#6B4423", lace:"#8B7355" },
+  streetwear: { shirt:"#f5f5f5", pants:color, belt:"#333", shoes:"#111", lace:"#ff4444" },
+  fantasy:    { shirt:color, pants:"#2d1b69", belt:"#D4AF37", shoes:"#2d1b69", lace:"#D4AF37" },
+});
+
+const CharSVG = ({ gender, age, style, color, skinKey = "light", hairKey = "brown", animated = true, scale = 1 }) => {
+  const skin = SKINS[skinKey] || SKINS.light;
+  const hairColor = HAIR_COLORS[hairKey] || HAIR_COLORS.brown;
+  const pal = (STYLE_PAL(color)[style]) || STYLE_PAL(color).casual;
+  const isFem = gender === "female";
+  const isKid = age < 22, isOld = age > 55;
+  const bW = isFem ? 54 : 58, bH = isKid ? 62 : isOld ? 68 : 72;
+  const hR = isKid ? 26 : isFem ? 24 : 23, legH = isKid ? 50 : 62;
+  const gY = 200, fY = gY, ltY = fY - legH, btY = ltY - bH, nY = btY - 12, hCY = nY - hR - 2;
+
+  return (
+    <svg viewBox="0 0 120 210" width={120 * scale} height={210 * scale}
+      style={{ filter: "drop-shadow(0 16px 40px rgba(0,0,0,.5))", overflow: "visible",
+        animation: animated ? "float 4s ease-in-out infinite" : "none" }}>
+      <ellipse cx="60" cy={gY + 4} rx="28" ry="6" fill="rgba(0,0,0,.3)"
+        style={{ animation: animated ? "shadowPulse 4s ease-in-out infinite" : "none" }} />
+      {/* Shoes */}
+      {isFem ? (<>
+        <rect x="30" y={fY-14} width="18" height="10" rx="4" fill={pal.shoes}/>
+        <rect x="30" y={fY-6} width="5" height="6" rx="1" fill={pal.belt}/>
+        <rect x="52" y={fY-14} width="18" height="10" rx="4" fill={pal.shoes}/>
+        <rect x="65" y={fY-6} width="5" height="6" rx="1" fill={pal.belt}/>
+      </>) : (<>
+        <rect x="24" y={fY-14} width="26" height="12" rx="5" fill={pal.shoes}/>
+        <rect x="24" y={fY-14} width="26" height="4" rx="2" fill="rgba(255,255,255,.12)"/>
+        {[0,4,8].map(i=><line key={i} x1={28+i} y1={fY-10} x2={32+i} y2={fY-13} stroke={pal.lace} strokeWidth="1.2"/>)}
+        <rect x="62" y={fY-14} width="26" height="12" rx="5" fill={pal.shoes}/>
+        <rect x="62" y={fY-14} width="26" height="4" rx="2" fill="rgba(255,255,255,.12)"/>
+        {[0,4,8].map(i=><line key={i} x1={66+i} y1={fY-10} x2={70+i} y2={fY-13} stroke={pal.lace} strokeWidth="1.2"/>)}
+      </>)}
+      {/* Legs */}
+      {isFem && (style==="elegant"||style==="fantasy") ? (<>
+        <path d={`M38,${ltY} Q28,${ltY+legH*.4} 26,${fY-14} L42,${fY-14} L60,${ltY+legH*.5} Z`} fill={pal.pants}/>
+        <path d={`M82,${ltY} Q92,${ltY+legH*.4} 94,${fY-14} L78,${fY-14} L60,${ltY+legH*.5} Z`} fill={pal.pants}/>
+        <path d={`M38,${ltY} L82,${ltY} L60,${ltY+legH*.55} Z`} fill={pal.pants} opacity=".85"/>
+      </>) : (<>
+        <rect x={isFem?35:28} y={ltY} width={isFem?17:20} height={legH} rx={isFem?7:8} fill={pal.pants}/>
+        <rect x={isFem?68:72} y={ltY} width={isFem?17:20} height={legH} rx={isFem?7:8} fill={pal.pants}/>
+      </>)}
+      {/* Belt */}
+      <rect x={60-bW/2} y={ltY-6} width={bW} height="8" rx="3" fill={pal.belt}/>
+      <rect x="55" y={ltY-5} width="10" height="6" rx="2"
+        fill={style==="fantasy"?"#D4AF37":style==="punk"?color:"#888"}/>
+      {/* Body */}
+      <rect x={60-bW/2} y={btY} width={bW} height={bH} rx="12" fill={pal.shirt}/>
+      {/* Style details */}
+      {style==="casual"&&<>
+        <path d={`M48,${btY+4} Q60,${btY+14} 72,${btY+4}`} stroke="rgba(255,255,255,.3)" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        {[0,8,16,24].map(i=><circle key={i} cx="60" cy={btY+20+i} r="1.8" fill="rgba(255,255,255,.4)"/>)}
+        <rect x={isFem?62:64} y={btY+16} width="12" height="10" rx="2" fill="rgba(0,0,0,.12)" stroke="rgba(255,255,255,.15)" strokeWidth="1"/>
+      </>}
+      {style==="punk"&&<>
+        {[-18,-10,-2,6,14].map((x,i)=><circle key={i} cx={60+x} cy={btY+8} r="2.5" fill={pal.belt}/>)}
+        <line x1={60-bW/2+4} y1={btY+10} x2={60+bW/2-4} y2={btY+bH-10} stroke={color} strokeWidth="3" opacity=".7"/>
+      </>}
+      {style==="elegant"&&<>
+        <path d={`M60,${btY+4} L${60-bW/2+6},${btY+bH*.35} L${60-bW/2+14},${btY+bH*.35} Z`} fill={pal.pants} opacity=".9"/>
+        <path d={`M60,${btY+4} L${60+bW/2-6},${btY+bH*.35} L${60+bW/2-14},${btY+bH*.35} Z`} fill={pal.pants} opacity=".9"/>
+        {isFem
+          ? <path d={`M56,${btY+8} Q60,${btY+16} 64,${btY+8} Q60,${btY+4} 56,${btY+8} Z`} fill="#D4AF37"/>
+          : <><path d={`M57,${btY+6} L63,${btY+6} L61,${btY+28} L59,${btY+28} Z`} fill="#8B0000"/>
+              <rect x="57.5" y={btY+14} width="5" height="3" rx="1" fill="#600000"/></>}
+        {[12,20,28].map(i=><circle key={i} cx="60" cy={btY+i} r="2" fill="#D4AF37"/>)}
+        <path d={`M${60+bW/2-18},${btY+12} L${60+bW/2-10},${btY+12} L${60+bW/2-12},${btY+6} Z`} fill="#D4AF37"/>
+      </>}
+      {style==="streetwear"&&<>
+        <rect x="44" y={btY+bH-22} width="32" height="16" rx="8" fill="rgba(0,0,0,.15)"/>
+        <line x1="54" y1={btY+8} x2="52" y2={btY+28} stroke="rgba(0,0,0,.3)" strokeWidth="1.5"/>
+        <line x1="66" y1={btY+8} x2="68" y2={btY+28} stroke="rgba(0,0,0,.3)" strokeWidth="1.5"/>
+        <circle cx="60" cy={btY+18} r="8" fill={color} opacity=".7"/>
+        <text x="60" y={btY+22} textAnchor="middle" fill="white" fontSize="8" fontFamily="monospace">W</text>
+      </>}
+      {style==="fantasy"&&<>
+        <path d={`M${60-bW/2+8},${btY+8} Q60,${btY+4} ${60+bW/2-8},${btY+8} L${60+bW/2-4},${btY+bH*.55} L60,${btY+bH*.6} L${60-bW/2+4},${btY+bH*.55} Z`}
+          fill="rgba(0,0,0,.2)" stroke="#D4AF37" strokeWidth="1.5"/>
+        <path d={`M57,${btY+14} L60,${btY+10} L63,${btY+14} L60,${btY+20} Z`} fill={color} stroke="#D4AF37" strokeWidth="1"/>
+        <ellipse cx={60-bW/2+2} cy={btY+10} rx="9" ry="7" fill={pal.pants} stroke="#D4AF37" strokeWidth="1"/>
+        <ellipse cx={60+bW/2-2} cy={btY+10} rx="9" ry="7" fill={pal.pants} stroke="#D4AF37" strokeWidth="1"/>
+      </>}
+      {/* Arms */}
+      <rect x={60-bW/2-16} y={btY+6} width="16" height={bH*.65} rx="7" fill={pal.shirt}/>
+      <rect x={60+bW/2} y={btY+6} width="16" height={bH*.65} rx="7" fill={pal.shirt}/>
+      {style==="fantasy"&&<>
+        <rect x={60-bW/2-16} y={btY+6} width="16" height="8" rx="4" fill="none" stroke="#D4AF37" strokeWidth="1"/>
+        <rect x={60+bW/2} y={btY+6} width="16" height="8" rx="4" fill="none" stroke="#D4AF37" strokeWidth="1"/>
+      </>}
+      {/* Hands */}
+      <ellipse cx={60-bW/2-8} cy={btY+bH*.65+10} rx="8" ry="9" fill={skin.base}/>
+      <ellipse cx={60+bW/2+8} cy={btY+bH*.65+10} rx="8" ry="9" fill={skin.base}/>
+      {/* Neck */}
+      <rect x="53" y={nY} width="14" height="16" rx="6" fill={skin.base}/>
+      <rect x="53" y={nY} width="14" height="6" rx="4" fill={skin.shadow} opacity=".4"/>
+      {/* Head */}
+      <ellipse cx="60" cy={hCY} rx={hR} ry={hR+(isFem?2:0)} fill={skin.base}/>
+      <ellipse cx="63" cy={hCY+4} rx={hR-4} ry={hR-3} fill={skin.shadow} opacity=".18"/>
+      <ellipse cx={60-hR+8} cy={hCY+6} rx="7" ry="5" fill={skin.blush} opacity=".45"/>
+      <ellipse cx={60+hR-8} cy={hCY+6} rx="7" ry="5" fill={skin.blush} opacity=".45"/>
+      {/* Hair */}
+      {isFem ? (style==="punk" ? (<>
+          <ellipse cx="60" cy={hCY-hR+2} rx={hR+2} ry="10" fill={hairColor}/>
+          {[50,55,60,65,70].map((x,i)=>(
+            <path key={i} d={`M${x},${hCY-hR+2} Q${x+(i%2?3:-3)},${hCY-hR-20} ${x+1},${hCY-hR-28}`}
+              stroke={hairColor} strokeWidth="4" fill="none" strokeLinecap="round"/>
+          ))}
+        </>) : style==="fantasy" ? (<>
+          <ellipse cx="60" cy={hCY-hR*.8} rx={hR+5} ry={hR*.9} fill={hairColor}/>
+          <path d={`M${60-hR-4},${hCY} Q${60-hR-12},${hCY+hR+20} ${60-hR-6},${ltY+20}`} stroke={hairColor} strokeWidth="14" fill="none" strokeLinecap="round"/>
+          <path d={`M${60+hR+4},${hCY} Q${60+hR+12},${hCY+hR+20} ${60+hR+6},${ltY+20}`} stroke={hairColor} strokeWidth="14" fill="none" strokeLinecap="round"/>
+          {[-12,-6,0,6,12].map((x,i)=>(
+            <path key={i} d={`M${60+x},${hCY-hR*.9} L${60+x+(i%2?2:-2)},${hCY-hR*1.3}`} stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round"/>
+          ))}
+          <circle cx="60" cy={hCY-hR*1.05} r="4" fill="#D4AF37"/>
+        </>) : (<>
+          <ellipse cx="60" cy={hCY-hR*.8} rx={hR+4} ry={hR*.85} fill={hairColor}/>
+          <path d={`M${60-hR-2},${hCY-4} Q${60-hR-8},${hCY+hR+16} ${60-hR-4},${ltY+30}`} stroke={hairColor} strokeWidth="12" fill="none" strokeLinecap="round"/>
+          <path d={`M${60+hR+2},${hCY-4} Q${60+hR+8},${hCY+hR+16} ${60+hR+4},${ltY+30}`} stroke={hairColor} strokeWidth="12" fill="none" strokeLinecap="round"/>
+        </>)
+      ) : (style==="punk" ? (<>
+          <ellipse cx="60" cy={hCY-hR*.9} rx={hR+1} ry="9" fill={hairColor}/>
+          {[48,53,58,63,68,73].map((x,i)=>(
+            <path key={i} d={`M${x},${hCY-hR+3} L${x+1},${hCY-hR-22+(i%2*6)}`} stroke={hairColor} strokeWidth="4.5" fill="none" strokeLinecap="round"/>
+          ))}
+        </>) : isOld ? (<>
+          <path d={`M${60-hR+4},${hCY-hR} Q60,${hCY-hR-10} ${60+hR-4},${hCY-hR} Q${60+hR+2},${hCY-hR*.5} ${60+hR},${hCY+2} Q${60-hR},${hCY+2} ${60-hR-2},${hCY-hR*.5} Z`} fill={hairColor} opacity=".9"/>
+        </>) : (<>
+          <path d={`M${60-hR},${hCY-4} Q${60-hR-2},${hCY-hR-8} 60,${hCY-hR-12} Q${60+hR+2},${hCY-hR-8} ${60+hR},${hCY-4} Q${60+hR},${hCY-hR*.4} ${60+hR-4},${hCY-hR*.6} Q60,${hCY-hR-6} ${60-hR+4},${hCY-hR*.6} Q${60-hR},${hCY-hR*.4} Z`} fill={hairColor}/>
+          <rect x={60-hR-1} y={hCY-hR*.5} width="6" height={hR*.8} rx="3" fill={hairColor}/>
+          <rect x={60+hR-5} y={hCY-hR*.5} width="6" height={hR*.8} rx="3" fill={hairColor}/>
+        </>)
+      )}
+      {/* Eyes */}
+      <ellipse cx={60-hR*.42} cy={hCY} rx="5.5" ry="5" fill="white"
+        style={{animation:animated?"blinkEye 5s ease-in-out infinite 2s":"none"}}/>
+      <ellipse cx={60+hR*.42} cy={hCY} rx="5.5" ry="5" fill="white"
+        style={{animation:animated?"blinkEye 5s ease-in-out infinite 2s":"none"}}/>
+      <circle cx={60-hR*.42} cy={hCY+.5} r="3.5" fill={style==="fantasy"?color:"#3a2a1a"}/>
+      <circle cx={60+hR*.42} cy={hCY+.5} r="3.5" fill={style==="fantasy"?color:"#3a2a1a"}/>
+      <circle cx={60-hR*.42+.5} cy={hCY} r="2" fill="#0a0a0a"/>
+      <circle cx={60+hR*.42+.5} cy={hCY} r="2" fill="#0a0a0a"/>
+      <circle cx={60-hR*.42+1.5} cy={hCY-1.5} r="1.2" fill="white"/>
+      <circle cx={60+hR*.42+1.5} cy={hCY-1.5} r="1.2" fill="white"/>
+      {isFem&&[-6,-3,0,3,6].map(i=><>
+        <line key={`l${i}`} x1={60-hR*.42+i} y1={hCY-5.5} x2={60-hR*.42+i+.5} y2={hCY-8.5} stroke="#1a0a0a" strokeWidth="1.3" strokeLinecap="round"/>
+        <line key={`r${i}`} x1={60+hR*.42+i} y1={hCY-5.5} x2={60+hR*.42+i+.5} y2={hCY-8.5} stroke="#1a0a0a" strokeWidth="1.3" strokeLinecap="round"/>
+      </>)}
+      {/* Brows */}
+      <path d={`M${60-hR*.55},${hCY-9} Q${60-hR*.42},${hCY-(isFem?14:11)} ${60-hR*.28},${hCY-9}`} stroke={hairColor} strokeWidth={isFem?"2.5":"2.8"} fill="none" strokeLinecap="round" opacity=".9"/>
+      <path d={`M${60+hR*.28},${hCY-9} Q${60+hR*.42},${hCY-(isFem?14:11)} ${60+hR*.55},${hCY-9}`} stroke={hairColor} strokeWidth={isFem?"2.5":"2.8"} fill="none" strokeLinecap="round" opacity=".9"/>
+      {/* Nose + mouth */}
+      <circle cx="60" cy={hCY+5} r="2" fill={skin.nose} opacity=".7"/>
+      <path d={`M${60-3},${hCY+7} Q60,${hCY+9} ${60+3},${hCY+7}`} stroke={skin.nose} strokeWidth="1.5" fill="none" strokeLinecap="round" opacity=".6"/>
+      <path d={`M${60-6},${hCY+12} Q60,${hCY+18} ${60+6},${hCY+12}`} stroke={skin.lip} strokeWidth="2.2" fill="none" strokeLinecap="round"/>
+      {/* Style accessories */}
+      {style==="punk"&&<>
+        <path d={`M57,${hCY+8} Q60,${hCY+11} 63,${hCY+8}`} stroke="#888" strokeWidth="2" fill="none"/>
+        <circle cx={60-hR-1} cy={hCY+3} r="3" fill={color}/>
+        <circle cx={60+hR+1} cy={hCY+3} r="3" fill={color}/>
+      </>}
+      {style==="elegant"&&<>
+        <circle cx={60-hR-1} cy={hCY+3} r="2.5" fill="#D4AF37"/>
+        <circle cx={60-hR-1} cy={hCY+8} r="4" fill="#D4AF37" opacity=".8"/>
+        {!isFem&&<circle cx={60+hR*.35} cy={hCY} r="8" stroke="#8B7355" strokeWidth="1.5" fill="rgba(200,230,255,.08)"/>}
+      </>}
+      {style==="streetwear"&&<>
+        <ellipse cx="60" cy={hCY-hR+3} rx={hR+5} ry="7" fill={color}/>
+        <rect x={60-hR-4} y={hCY-hR+3} width={hR*2+8} height="6" rx="3" fill={color}/>
+        <ellipse cx="60" cy={hCY-hR+10} rx={hR+8} ry="4" fill={color}/>
+      </>}
+      {isOld&&<>
+        <path d={`M${60-hR*.6},${hCY+10} Q${60-hR*.4},${hCY+13} ${60-hR*.2},${hCY+11}`} stroke={skin.shadow} strokeWidth="1" fill="none" opacity=".5"/>
+        <path d={`M${60+hR*.2},${hCY+11} Q${60+hR*.4},${hCY+13} ${60+hR*.6},${hCY+10}`} stroke={skin.shadow} strokeWidth="1" fill="none" opacity=".5"/>
+      </>}
+    </svg>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// WALKING CHARACTER (for game)
+// ═══════════════════════════════════════════════════════════════════════════════
+const WalkChar = ({ character, moving, facingLeft }) => {
+  const { gender, age, style, color, skinKey = "light", hairKey = "brown" } = character;
+  const skin = SKINS[skinKey] || SKINS.light;
+  const hc = HAIR_COLORS[hairKey] || HAIR_COLORS.brown;
+  const pal = STYLE_PAL(color)[style] || STYLE_PAL(color).casual;
+  const isFem = gender === "female";
+  return (
+    <svg viewBox="0 0 60 90" width="56" height="84"
+      style={{ transform: facingLeft ? "scaleX(-1)" : "none", filter: "drop-shadow(2px 6px 12px rgba(0,0,0,.5))" }}>
+      <g style={{ animation: moving ? "bodyBob .4s ease-in-out infinite" : "none" }}>
+        <g style={{ transformOrigin: "27px 55px", animation: moving ? "walkLeg .4s ease-in-out infinite" : "none" }}>
+          <rect x="20" y="55" width="8" height="24" rx="4" fill={pal.pants}/>
+          <ellipse cx="24" cy="80" rx="7" ry="4" fill={pal.shoes}/>
+        </g>
+        <g style={{ transformOrigin: "33px 55px", animation: moving ? "walkLeg .4s ease-in-out infinite reverse" : "none" }}>
+          <rect x="29" y="55" width="8" height="24" rx="4" fill={pal.pants}/>
+          <ellipse cx="33" cy="80" rx="7" ry="4" fill={pal.shoes}/>
+        </g>
+        <rect x="18" y="28" width="24" height="28" rx="6" fill={pal.shirt}/>
+        <g style={{ transformOrigin: "14px 30px", animation: moving ? "walkArm .4s ease-in-out infinite" : "none" }}>
+          <rect x="9" y="30" width="9" height="20" rx="4.5" fill={pal.shirt}/>
+        </g>
+        <g style={{ transformOrigin: "43px 30px", animation: moving ? "walkArm .4s ease-in-out infinite reverse" : "none" }}>
+          <rect x="42" y="30" width="9" height="20" rx="4.5" fill={pal.shirt}/>
+        </g>
+        <rect x="26" y="22" width="8" height="7" rx="3" fill={skin.base}/>
+        <circle cx="30" cy="15" r="13" fill={skin.base}/>
+        <circle cx="25" cy="14" r="2.5" fill="white"/><circle cx="35" cy="14" r="2.5" fill="white"/>
+        <circle cx="25.5" cy="14.5" r="1.4" fill="#1a1a2e"/><circle cx="35.5" cy="14.5" r="1.4" fill="#1a1a2e"/>
+        <circle cx="26.3" cy="13.3" r=".7" fill="white"/><circle cx="36.3" cy="13.3" r=".7" fill="white"/>
+        <path d="M26 19 Q30 22 34 19" stroke={skin.lip} strokeWidth="1.3" fill="none" strokeLinecap="round"/>
+        {isFem
+          ? <ellipse cx="30" cy="5" rx="14" ry="7" fill={style==="punk"?color:hc}/>
+          : <ellipse cx="30" cy="6" rx="13" ry="7" fill={age>55?"#9E9E9E":style==="punk"?color:hc}/>
+        }
+        {style==="streetwear"&&<>
+          <ellipse cx="30" cy="4" rx="14" ry="6" fill={color}/>
+          <ellipse cx="30" cy="10" rx="17" ry="4" fill={color}/>
+        </>}
+        {style==="fantasy"&&<polygon points="30,0 26,5 34,5" fill="#D4AF37"/>}
+      </g>
+    </svg>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// WORLD BACKGROUNDS (SVG)
+// ═══════════════════════════════════════════════════════════════════════════════
+const DarkWorld = ({ W, H }) => {
+  const stars = Array.from({length:100},(_,i)=>({ x:(i*137.5)%100, y:(i*97.3)%68, s:.5+((i*31)%8)*.22, d:(i*.7)%3+1.5, dl:(i*.23)%4 }));
+  const ff = Array.from({length:16},(_,i)=>({ x:10+(i*137)%80, y:48+(i*73)%28, d:(i*.8)%4+3.5, dl:(i*1.1)%5 }));
+  return (
+    <svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={{position:"absolute",inset:0}}>
+      <defs>
+        <radialGradient id="dSky" cx="50%" cy="0%" r="100%"><stop offset="0%" stopColor="#0d0b2b"/><stop offset="60%" stopColor="#090718"/><stop offset="100%" stopColor="#05040f"/></radialGradient>
+        <radialGradient id="dMoon" cx="38%" cy="35%" r="60%"><stop offset="0%" stopColor="#f0f4ff"/><stop offset="60%" stopColor="#d0d8f0"/><stop offset="100%" stopColor="#a8b8d8"/></radialGradient>
+        <linearGradient id="dGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#1a0f3a"/><stop offset="100%" stopColor="#08060f"/></linearGradient>
+        <linearGradient id="dMtn1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#1e1545"/><stop offset="100%" stopColor="#0f0c28"/></linearGradient>
+        <linearGradient id="dMtn2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#160e35"/><stop offset="100%" stopColor="#0a0820"/></linearGradient>
+        <linearGradient id="dAur1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="rgba(0,255,150,0)"/><stop offset="35%" stopColor="rgba(0,255,150,.28)"/><stop offset="65%" stopColor="rgba(80,100,255,.22)"/><stop offset="100%" stopColor="rgba(80,100,255,0)"/></linearGradient>
+        <linearGradient id="dAur2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="rgba(255,100,200,0)"/><stop offset="40%" stopColor="rgba(255,100,200,.18)"/><stop offset="70%" stopColor="rgba(0,200,255,.14)"/><stop offset="100%" stopColor="rgba(0,200,255,0)"/></linearGradient>
+        <filter id="dGlow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="dSoftGlow"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <rect width={W} height={H} fill="url(#dSky)"/>
+      <ellipse cx={W*.42} cy={H*.18} rx={W*.38} ry={H*.08} fill="url(#dAur1)" style={{animation:"aurora 6s ease-in-out infinite"}}/>
+      <ellipse cx={W*.62} cy={H*.12} rx={W*.32} ry={H*.06} fill="url(#dAur2)" style={{animation:"aurora 8s ease-in-out infinite .5s"}}/>
+      {stars.map((s,i)=><circle key={i} cx={`${s.x}%`} cy={`${s.y}%`} r={s.s} fill="white" style={{animation:`twinkle ${s.d}s ease-in-out infinite`,animationDelay:`${s.dl}s`}}/>)}
+      <circle cx={W*.78} cy={H*.14} r={64} fill="rgba(180,200,255,.1)" style={{animation:"moonGlow 4s ease-in-out infinite"}}/>
+      <circle cx={W*.78} cy={H*.14} r={38} fill="url(#dMoon)" filter="url(#dGlow)" style={{animation:"moonGlow 4s ease-in-out infinite"}}/>
+      <circle cx={W*.78-10} cy={H*.14-8} r={5} fill="rgba(0,0,0,.12)"/>
+      <circle cx={W*.78+14} cy={H*.14+10} r={3.5} fill="rgba(0,0,0,.1)"/>
+      <path d={`M0,${H*.72} L${W*.08},${H*.42} L${W*.18},${H*.55} L${W*.28},${H*.35} L${W*.4},${H*.5} L${W*.52},${H*.3} L${W*.62},${H*.48} L${W*.74},${H*.32} L${W*.85},${H*.46} L${W*.95},${H*.38} L${W},${H*.52} L${W},${H} L0,${H} Z`} fill="url(#dMtn1)"/>
+      {[[W*.52,H*.3],[W*.74,H*.32],[W*.28,H*.35]].map(([x,y],i)=><path key={i} d={`M${x},${y} L${x-4+i},${y+8} L${x+4-i},${y+8} Z`} fill="rgba(240,245,255,.55)"/>)}
+      <path d={`M0,${H*.82} L${W*.12},${H*.56} L${W*.22},${H*.65} L${W*.34},${H*.48} L${W*.46},${H*.62} L${W*.58},${H*.44} L${W*.68},${H*.6} L${W*.8},${H*.5} L${W*.9},${H*.64} L${W},${H*.54} L${W},${H} L0,${H} Z`} fill="url(#dMtn2)"/>
+      <path d={`M0,${H*.82} Q${W*.25},${H*.78} ${W*.5},${H*.8} Q${W*.75},${H*.82} ${W},${H*.79} L${W},${H} L0,${H} Z`} fill="url(#dGround)"/>
+      {[8,18,28,42,55,67,78,88].map((x,i)=>(
+        <g key={i} transform={`translate(${W*x/100},${H*.8})`}>
+          <rect x="-2" y={-30-(i%3)*15} width="4" height={30+(i%3)*15} fill="#0f0a22" rx="1"/>
+          <path d={`M0,${-44-(i%3)*15} L${-10-(i%2)*4},0 Z`} fill="#1a1040"/>
+          <path d={`M0,${-44-(i%3)*15} L${10+(i%2)*4},0 Z`} fill="#160e38"/>
+        </g>
+      ))}
+      {ff.map((f,i)=><circle key={i} cx={`${f.x}%`} cy={`${f.y}%`} r="2.5" fill="#aaff88" filter="url(#dSoftGlow)" style={{animation:`firefly ${f.d}s ease-in-out infinite`,animationDelay:`${f.dl}s`}}/>)}
+    </svg>
+  );
+};
+
+const LightWorld = ({ W, H }) => (
+  <svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={{position:"absolute",inset:0}}>
+    <defs>
+      <linearGradient id="lSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#3aadde"/><stop offset="45%" stopColor="#6fcbf0"/><stop offset="100%" stopColor="#b8e8f8"/></linearGradient>
+      <radialGradient id="lSun" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#fff9c4"/><stop offset="40%" stopColor="#ffe066"/><stop offset="100%" stopColor="#ffb300"/></radialGradient>
+      <linearGradient id="lGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7dc67e"/><stop offset="100%" stopColor="#2e7d32"/></linearGradient>
+      <filter id="lSunF"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="lCloud"><feGaussianBlur stdDeviation="3"/></filter>
+    </defs>
+    <rect width={W} height={H} fill="url(#lSky)"/>
+    <circle cx={W*.14} cy={H*.14} r={80} fill="rgba(255,220,50,.15)" style={{animation:"sunPulse 4s ease-in-out infinite"}}/>
+    {Array.from({length:12},(_,i)=>{ const a=i*30*(Math.PI/180),r1=44,r2=62+(i%3)*8; return <line key={i} x1={W*.14+Math.cos(a)*r1} y1={H*.14+Math.sin(a)*r1} x2={W*.14+Math.cos(a)*r2} y2={H*.14+Math.sin(a)*r2} stroke="rgba(255,210,50,.4)" strokeWidth="2.5" strokeLinecap="round"/>; })}
+    <circle cx={W*.14} cy={H*.14} r={40} fill="url(#lSun)" filter="url(#lSunF)" style={{animation:"sunPulse 4s ease-in-out infinite"}}/>
+    {[[55,10,1],[72,8,.85],[40,13,.9]].map(([x,y,s],i)=>(
+      <g key={i} style={{animation:`cloudDrift ${10+i*3}s ease-in-out infinite alternate`}} transform={`translate(${W*x/100},${H*y/100}) scale(${s})`}>
+        <ellipse cx="0" cy="0" rx="55" ry="22" fill="rgba(255,255,255,.85)" filter="url(#lCloud)"/>
+        <ellipse cx="-30" cy="8" rx="32" ry="18" fill="rgba(255,255,255,.8)"/>
+        <ellipse cx="30" cy="6" rx="38" ry="20" fill="rgba(255,255,255,.9)"/>
+        <ellipse cx="0" cy="-8" rx="42" ry="20" fill="white"/>
+      </g>
+    ))}
+    {[[22,18],[35,14],[38,16],[60,22],[62,20]].map(([x,y],i)=>(
+      <path key={i} d={`M${W*x/100-10},${H*y/100} Q${W*x/100-5},${H*y/100-5} ${W*x/100},${H*y/100} Q${W*x/100+5},${H*y/100-5} ${W*x/100+10},${H*y/100}`}
+        stroke="rgba(30,60,100,.7)" strokeWidth="2" fill="none" strokeLinecap="round"
+        style={{animation:`float ${2+i*.3}s ease-in-out infinite`,animationDelay:`${i*.4}s`}}/>
+    ))}
+    <path d={`M0,${H*.65} Q${W*.15},${H*.45} ${W*.3},${H*.58} Q${W*.45},${H*.38} ${W*.6},${H*.52} Q${W*.75},${H*.42} ${W*.9},${H*.55} L${W},${H*.56} L${W},${H} L0,${H} Z`} fill="#4caf50" opacity=".8"/>
+    <path d={`M0,${H*.72} Q${W*.2},${H*.54} ${W*.38},${H*.66} Q${W*.55},${H*.48} ${W*.72},${H*.62} Q${W*.86},${H*.52} ${W},${H*.6} L${W},${H} L0,${H} Z`} fill="#5cb85c"/>
+    <path d={`M0,${H*.78} Q${W*.25},${H*.74} ${W*.5},${H*.76} Q${W*.75},${H*.78} ${W},${H*.75} L${W},${H} L0,${H} Z`} fill="url(#lGround)"/>
+    {[[8,75,1],[15,72,1.2],[25,74,1],[68,73,.9],[78,71,1.1],[88,74,1]].map(([x,y,s],i)=>(
+      <g key={i} transform={`translate(${W*x/100},${H*y/100}) scale(${s})`} style={{animation:`float ${2.5+i*.3}s ease-in-out infinite`,animationDelay:`${i*.5}s`}}>
+        <rect x="-5" y="0" width="10" height="35" fill="#6D4C41" rx="2"/>
+        <ellipse cx="0" cy="-18" rx="28" ry="20" fill="#2e7d32"/>
+        <ellipse cx="0" cy="-32" rx="22" ry="18" fill="#388e3c"/>
+        <ellipse cx="0" cy="-44" rx="16" ry="15" fill="#43a047"/>
+        <ellipse cx="-8" cy="-38" rx="6" ry="5" fill="rgba(180,255,150,.2)"/>
+      </g>
+    ))}
+    {[[32,80],[38,79],[48,79],[55,80],[62,78]].map(([x,y],i)=>(
+      <g key={i} transform={`translate(${W*x/100},${H*y/100})`} style={{animation:`flowerSway ${1.8+i*.2}s ease-in-out infinite`,animationDelay:`${i*.3}s`}}>
+        <rect x="-1.5" y="-16" width="3" height="16" fill="#4caf50" rx="1"/>
+        {[0,60,120,180,240,300].map((a,j)=>(
+          <ellipse key={j} cx={Math.cos(a*Math.PI/180)*6} cy={-20+Math.sin(a*Math.PI/180)*6} rx="3.5" ry="2.5"
+            fill={["#ff6b9d","#ff8f3c","#ffe066","#ff6b6b","#c77dff","#4fc3f7"][i%6]} transform={`rotate(${a})`}/>
+        ))}
+        <circle cx="0" cy="-20" r="4" fill={["#fff176","#ffcc02","#fff9c4","#ffe57f","#f8bbd0","#b3e5fc"][i%6]}/>
+      </g>
+    ))}
+    <g transform={`translate(${W*.52},${H*.67})`}>
+      <rect x="-28" y="0" width="56" height="44" fill="#ef9a9a" rx="2"/>
+      <path d="M-34,-2 L0,-32 L34,-2 Z" fill="#c62828"/>
+      <rect x="-10" y="18" width="20" height="26" fill="#5d4037" rx="2"/>
+      <rect x="-22" y="8" width="14" height="14" fill="#b3e5fc" rx="1"/>
+      <rect x="8" y="8" width="14" height="14" fill="#b3e5fc" rx="1"/>
+      <rect x="14" y="-38" width="8" height="20" fill="#8d6e63" rx="1"/>
+      <ellipse cx="18" cy="-44" rx="5" ry="4" fill="rgba(200,200,200,.4)" style={{animation:"float 3s ease-in-out infinite"}}/>
+    </g>
+  </svg>
+);
+
+const RainWorld = ({ W, H }) => {
+  const drops = Array.from({length:110},(_,i)=>({ x:(i*137)%100, d:.5+((i*73)%10)*.07, len:10+((i*41)%16), dl:(i*.13)%2, op:.15+((i*29)%10)*.04 }));
+  const ripples = Array.from({length:10},(_,i)=>({ x:8+(i*137)%85, y:76+(i*29)%12, d:1.5+((i*53)%10)*.4, dl:(i*.7)%3 }));
+  return (
+    <svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={{position:"absolute",inset:0}}>
+      <defs>
+        <linearGradient id="rSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0d1828"/><stop offset="45%" stopColor="#1a2c42"/><stop offset="100%" stopColor="#0f1e30"/></linearGradient>
+        <linearGradient id="rGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#1a2c3a"/><stop offset="100%" stopColor="#0a1520"/></linearGradient>
+        <radialGradient id="rLamp" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="rgba(200,180,100,.8)"/><stop offset="60%" stopColor="rgba(200,160,60,.3)"/><stop offset="100%" stopColor="rgba(200,140,40,0)"/></radialGradient>
+        <filter id="rLampGlow"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="rFog"><feGaussianBlur stdDeviation="18"/></filter>
+        <filter id="rRain"><feGaussianBlur stdDeviation=".5"/></filter>
+      </defs>
+      <rect width={W} height={H} fill="url(#rSky)"/>
+      {[[15,5,1.4],[42,2,1.6],[68,6,1.3],[86,3,1.5]].map(([x,y,s],i)=>(
+        <g key={i} style={{animation:`cloudDrift ${6+i*2}s ease-in-out infinite alternate`}} transform={`translate(${W*x/100},${H*y/100}) scale(${s})`}>
+          <ellipse cx="0" cy="0" rx="70" ry="30" fill="rgba(18,28,44,.95)"/>
+          <ellipse cx="-40" cy="8" rx="45" ry="24" fill="rgba(12,22,36,.9)"/>
+          <ellipse cx="40" cy="6" rx="50" ry="26" fill="rgba(16,26,40,.92)"/>
+        </g>
+      ))}
+      <path d={`M${W*.62},${H*.08} L${W*.59},${H*.22} L${W*.63},${H*.22} L${W*.58},${H*.42}`} stroke="rgba(220,230,255,.95)" strokeWidth="2.5" fill="none" style={{animation:"lightning 8s ease-in-out infinite 2s"}}/>
+      <path d={`M${W*.62},${H*.08} L${W*.59},${H*.22} L${W*.63},${H*.22} L${W*.58},${H*.42}`} stroke="rgba(255,255,255,.35)" strokeWidth="8" fill="none" filter="url(#rLampGlow)" style={{animation:"lightning 8s ease-in-out infinite 2s"}}/>
+      {drops.map((d,i)=>(
+        <line key={i} x1={`${d.x}%`} y1="-10" x2={`${d.x-.5}%`} y2={d.len}
+          stroke={`rgba(150,195,240,${d.op})`} strokeWidth={d.d}
+          style={{animation:`rainFall ${d.d*.8+.5}s linear infinite`,animationDelay:`${d.dl}s`}} filter="url(#rRain)"/>
+      ))}
+      <rect x="0" y={H*.56} width={W} height={H*.12} fill="rgba(70,100,130,.1)" filter="url(#rFog)" style={{animation:"fogDrift 8s ease-in-out infinite"}}/>
+      <path d={`M0,${H*.65} Q${W*.15},${H*.46} ${W*.3},${H*.58} Q${W*.48},${H*.4} ${W*.62},${H*.54} Q${W*.78},${H*.44} ${W*.92},${H*.56} L${W},${H*.58} L${W},${H} L0,${H} Z`} fill="#1e3040"/>
+      <path d={`M0,${H*.74} Q${W*.2},${H*.6} ${W*.38},${H*.7} Q${W*.55},${H*.56} ${W*.7},${H*.66} Q${W*.84},${H*.58} ${W},${H*.65} L${W},${H} L0,${H} Z`} fill="#162635"/>
+      <path d={`M0,${H*.8} Q${W*.5},${H*.77} ${W},${H*.79} L${W},${H} L0,${H} Z`} fill="url(#rGround)"/>
+      <path d={`M0,${H*.8} Q${W*.5},${H*.77} ${W},${H*.79} L${W},${H*.84} Q${W*.5},${H*.81} 0,${H*.84} Z`} fill="rgba(80,130,180,.22)"/>
+      {ripples.map((r,i)=>(
+        <g key={i} transform={`translate(${W*r.x/100},${H*r.y/100})`}>
+          <ellipse cx="0" cy="0" rx="16" ry="5" fill="rgba(80,130,180,.18)"/>
+          <ellipse cx="0" cy="0" rx="4" ry="2" stroke="rgba(120,170,220,.4)" strokeWidth="1" fill="none" style={{animation:`ripple ${r.d}s ease-out infinite`,animationDelay:`${r.dl}s`}}/>
+        </g>
+      ))}
+      {[[W*.22,H*.72],[W*.72,H*.73]].map(([lx,ly],i)=>(
+        <g key={i} transform={`translate(${lx},${ly})`}>
+          <rect x="-3" y={-88+i*6} width="6" height={88-i*6} fill="#1a2535" rx="2"/>
+          <path d={`M-3,${-88+i*6} Q-3,${-103+i*6} 20,${-103+i*6} L20,${-93+i*6} Q6,${-93+i*6} 3,${-88+i*6} Z`} fill="#1a2535"/>
+          <ellipse cx="20" cy={-98+i*6} rx="12" ry="7" fill="rgba(200,180,100,.85)" filter="url(#rLampGlow)"/>
+          <ellipse cx="20" cy={-98+i*6} rx="28" ry="38" fill="url(#rLamp)" filter="url(#rLampGlow)"/>
+        </g>
+      ))}
+      {[[5,76],[12,74],[38,75],[46,73],[60,74],[82,75],[90,77]].map(([x,y],i)=>(
+        <g key={i} transform={`translate(${W*x/100},${H*y/100})`}>
+          <rect x="-3" y="-42" width="6" height="42" fill="#0f1e2e" rx="1"/>
+          <path d={`M0,-42 L-16,0 L16,0 Z`} fill="#101f2f"/>
+          <path d={`M0,-60 L-12,-20 L12,-20 Z`} fill="#0d1c2b"/>
+          <path d={`M0,-72 L-8,-38 L8,-38 Z`} fill="#0b1925"/>
+        </g>
+      ))}
+      {[[28,62],[30,60],[32,62],[48,58],[50,60],[70,61],[72,59]].map(([x,y],i)=>(
+        <rect key={i} x={W*x/100-3} y={H*y/100-4} width="6" height="8" fill="rgba(200,180,100,.6)" rx="1" filter="url(#rLampGlow)"/>
+      ))}
+    </svg>
+  );
+};
+
+const WORLD_BG = { dark: DarkWorld, light: LightWorld, rain: RainWorld };
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// AUDIO ENGINE
+// ═══════════════════════════════════════════════════════════════════════════════
+function useAudio() {
+  const ctxRef = useRef(null), masterRef = useRef(null), reverbRef = useRef(null);
+  const getCtx = useCallback(() => {
+    if (!ctxRef.current) {
+      ctxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+      masterRef.current = ctxRef.current.createGain();
+      masterRef.current.gain.value = 0.7;
+      const conv = ctxRef.current.createConvolver();
+      const sr = ctxRef.current.sampleRate, len = sr * 2.5;
+      const buf = ctxRef.current.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+      }
+      conv.buffer = buf;
+      reverbRef.current = ctxRef.current.createGain();
+      reverbRef.current.gain.value = 0.3;
+      conv.connect(reverbRef.current);
+      reverbRef.current.connect(ctxRef.current.destination);
+      masterRef.current.connect(ctxRef.current.destination);
+    }
+    return ctxRef.current;
+  }, []);
+
+  const playNote = useCallback((freq, wave, dur, when) => {
+    const ctx = getCtx();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    const osc2 = ctx.createOscillator(), gain2 = ctx.createGain();
+    osc.type = osc2.type = wave;
+    osc.frequency.value = freq; osc2.frequency.value = freq;
+    osc.detune.value = (Math.random() - .5) * 6; osc2.detune.value = 8;
+    gain2.gain.value = 0.3;
+    osc2.connect(gain2); gain2.connect(gain);
+    const att = wave === "sine" ? .08 : wave === "triangle" ? .12 : wave === "square" ? .04 : .06;
+    const rel = wave === "sine" ? dur * .9 : wave === "triangle" ? dur * 1.1 : wave === "square" ? dur * .7 : dur;
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(.22, when + att);
+    gain.gain.exponentialRampToValueAtTime(.001, when + att + rel);
+    osc.connect(gain); gain.connect(masterRef.current);
+    if (reverbRef.current) gain.connect(reverbRef.current);
+    osc.start(when); osc.stop(when + att + rel + .05);
+    osc2.start(when); osc2.stop(when + att + rel + .05);
+  }, [getCtx]);
+
+  return { playNote, getCtx };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// NAV BAR
+// ═══════════════════════════════════════════════════════════════════════════════
+const NavBar = ({ screen }) => (
+  <nav style={{ position: "fixed", top: 0, left: 0, right: 0, padding: "18px 36px",
+    display: "flex", justifyContent: "space-between", alignItems: "center", zIndex: 100,
+    background: "linear-gradient(180deg,rgba(7,7,15,.92) 0%,transparent 100%)", backdropFilter: "blur(4px)" }}>
+    <span style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 20, fontWeight: 300,
+      letterSpacing: 8, color: "white", textTransform: "uppercase" }}>Wanderer</span>
+    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      {["Hero", "World", "Music"].map((label, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ width: 26, height: 26, borderRadius: "50%", display: "flex",
+            alignItems: "center", justifyContent: "center",
+            background: screen === i ? "rgba(255,255,255,.18)" : screen > i ? "rgba(255,255,255,.07)" : "transparent",
+            border: `1px solid ${screen === i ? "rgba(255,255,255,.8)" : screen > i ? "rgba(255,255,255,.25)" : "rgba(255,255,255,.1)"}`,
+            color: screen >= i ? "white" : "rgba(255,255,255,.25)",
+            fontFamily: "'Space Mono',monospace", fontSize: 10, transition: "all .3s" }}>
+            {screen > i ? "✓" : i + 1}
+          </div>
+          <span style={{ fontFamily: "'Space Mono',monospace", fontSize: 9, letterSpacing: 3,
+            color: screen === i ? "rgba(255,255,255,.7)" : "rgba(255,255,255,.2)", textTransform: "uppercase" }}>
+            {label}
+          </span>
+          {i < 2 && <div style={{ width: 20, height: 1, background: "rgba(255,255,255,.1)" }} />}
+        </div>
+      ))}
+    </div>
+    <div style={{ width: 100 }} />
+  </nav>
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SCREEN 1 — CHARACTER CREATOR
+// ═══════════════════════════════════════════════════════════════════════════════
+const STYLES_LIST = [
+  { id:"casual",     em:"👕", label:"Casual",    desc:"Relaxed everyday" },
+  { id:"punk",       em:"🤘", label:"Punk",      desc:"Rebel edge"       },
+  { id:"elegant",    em:"🎩", label:"Elegant",   desc:"Refined class"    },
+  { id:"streetwear", em:"🧢", label:"Street",    desc:"Urban cool"       },
+  { id:"fantasy",    em:"⚔️", label:"Fantasy",   desc:"Epic adventure"   },
+];
+const ACCENT_COLORS = ["#E53E3E","#DD6B20","#D69E2E","#e8a020","#38A169","#3182CE","#805AD5","#D53F8C"];
+const SKIN_LIST = [{k:"light",c:"#FDDBB4"},{k:"medium",c:"#E8A878"},{k:"tan",c:"#C68642"},{k:"dark",c:"#8D5524"}];
+const HAIR_LIST = [{k:"black",c:"#1a1008"},{k:"brown",c:"#5C3317"},{k:"blonde",c:"#D4A017"},{k:"red",c:"#8B2020"},{k:"white",c:"#d8d8d8"},{k:"blue",c:"#1a3a8f"},{k:"pink",c:"#d4509a"},{k:"green",c:"#1a7a3a"}];
+
+const ScreenChar = ({ char, setChar, onNext }) => {
+  const bgGlow = { casual:"rgba(60,80,140,.15)", punk:"rgba(180,30,30,.18)", elegant:"rgba(180,150,40,.13)", streetwear:"rgba(40,150,80,.14)", fantasy:"rgba(100,50,200,.18)" };
+  return (
+    <div style={{ width:"100%", height:"100%", display:"flex", alignItems:"center", justifyContent:"center",
+      animation:"screenIn .5s ease forwards" }}>
+      {/* Glow */}
+      <div style={{ position:"absolute", left:"25%", top:"50%", transform:"translate(-50%,-50%)",
+        width:400, height:520, borderRadius:"50%",
+        background:`radial-gradient(ellipse, ${bgGlow[char.style]||bgGlow.casual} 0%, transparent 70%)`,
+        filter:"blur(55px)", pointerEvents:"none", transition:"background 1s ease" }}/>
+      {/* Left: preview */}
+      <div style={{ width:"36%", display:"flex", flexDirection:"column", alignItems:"center", gap:20, position:"relative" }}>
+        <div style={{ position:"absolute", top:0, left:"50%", transform:"translateX(-50%)",
+          width:200, height:"50%", clipPath:"polygon(30% 0%,70% 0%,90% 100%,10% 100%)",
+          background:"linear-gradient(180deg,rgba(255,255,255,.04) 0%,transparent 100%)" }}/>
+        <div style={{ position:"absolute", bottom:"18%", left:"50%", transform:"translateX(-50%)",
+          width:180, height:16, borderRadius:"50%",
+          background:"radial-gradient(ellipse,rgba(255,255,255,.07) 0%,transparent 70%)" }}/>
+        <CharSVG {...char} animated={true} />
+        <div style={{ padding:"8px 24px", border:"1px solid rgba(255,255,255,.1)", borderRadius:40,
+          background:"rgba(255,255,255,.04)", backdropFilter:"blur(8px)", textAlign:"center" }}>
+          <div style={{ fontFamily:"'Space Mono',monospace", fontSize:11, letterSpacing:4,
+            color:"rgba(255,255,255,.8)", textTransform:"uppercase" }}>
+            {char.gender==="male"?"♂":char.gender==="female"?"♀":"⚧"} {STYLES_LIST.find(s=>s.id===char.style)?.label}
+          </div>
+          <div style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:3,
+            color:"rgba(255,255,255,.3)", marginTop:3, textTransform:"uppercase" }}>
+            Age {char.age} · {SKIN_LIST.find(s=>s.k===char.skinKey)?.k} skin
+          </div>
+        </div>
+      </div>
+      {/* Divider */}
+      <div style={{ width:1, height:"55%", background:"linear-gradient(180deg,transparent,rgba(255,255,255,.1),transparent)" }}/>
+      {/* Right: controls */}
+      <div style={{ width:"52%", maxHeight:"88vh", overflowY:"auto", padding:"24px 40px",
+        display:"flex", flexDirection:"column", gap:22 }}>
+        <div>
+          <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:6, color:"rgba(255,255,255,.3)", textTransform:"uppercase", marginBottom:8 }}>Step 01 / 03</p>
+          <h1 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(34px,4vw,52px)", fontWeight:300, letterSpacing:4, color:"white", textTransform:"uppercase", lineHeight:1.1 }}>
+            Create your<br/><span style={{ fontStyle:"italic", color:"rgba(255,255,255,.4)" }}>Hero</span>
+          </h1>
+        </div>
+        {/* Gender */}
+        <div>
+          <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, color:"rgba(255,255,255,.3)", textTransform:"uppercase", marginBottom:10 }}>Gender</p>
+          <div style={{ display:"flex", gap:8 }}>
+            {[["male","♂ Male"],["female","♀ Female"],["nb","⚧ Nb"]].map(([g,l])=>(
+              <button key={g} className="btn" onClick={()=>setChar(c=>({...c,gender:g}))}
+                style={{ flex:1, padding:"10px 8px", border:"1px solid",
+                  borderColor:char.gender===g?"rgba(255,255,255,.7)":"rgba(255,255,255,.1)",
+                  background:char.gender===g?"rgba(255,255,255,.1)":"transparent",
+                  borderRadius:6, color:char.gender===g?"white":"rgba(255,255,255,.4)",
+                  fontFamily:"'Space Mono',monospace", fontSize:11, letterSpacing:2, transition:"all .2s" }}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Age */}
+        <div>
+          <div style={{ display:"flex", justifyContent:"space-between", marginBottom:10 }}>
+            <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, color:"rgba(255,255,255,.3)", textTransform:"uppercase" }}>Age</p>
+            <span style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:22, fontWeight:300, color:"white", letterSpacing:2 }}>{char.age}</span>
+          </div>
+          <input type="range" min="15" max="70" value={char.age}
+            onChange={e=>setChar(c=>({...c,age:+e.target.value}))}
+            style={{ width:"100%", accentColor:char.color, cursor:"pointer", height:4 }}/>
+          <div style={{ display:"flex", justifyContent:"space-between", fontFamily:"'Space Mono',monospace", fontSize:9, color:"rgba(255,255,255,.2)", marginTop:5, letterSpacing:2 }}>
+            <span>15</span><span>Young · Adult · Elder</span><span>70</span>
+          </div>
+        </div>
+        {/* Style */}
+        <div>
+          <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, color:"rgba(255,255,255,.3)", textTransform:"uppercase", marginBottom:10 }}>Style</p>
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+            {STYLES_LIST.map(s=>(
+              <button key={s.id} className="btn" onClick={()=>setChar(c=>({...c,style:s.id}))}
+                style={{ padding:"9px 12px", border:"1px solid",
+                  borderColor:char.style===s.id?char.color:"rgba(255,255,255,.1)",
+                  background:char.style===s.id?`${char.color}22`:"transparent",
+                  borderRadius:6, color:char.style===s.id?"white":"rgba(255,255,255,.4)",
+                  fontFamily:"'Space Mono',monospace", fontSize:11, transition:"all .2s",
+                  boxShadow:char.style===s.id?`0 0 14px ${char.color}44`:"none" }}>
+                <span style={{marginRight:4}}>{s.em}</span>{s.label}
+                <div style={{ fontSize:8, color:"rgba(255,255,255,.25)", marginTop:2, letterSpacing:1 }}>{s.desc}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Skin + Hair */}
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:20 }}>
+          <div>
+            <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, color:"rgba(255,255,255,.3)", textTransform:"uppercase", marginBottom:10 }}>Skin</p>
+            <div style={{ display:"flex", gap:8 }}>
+              {SKIN_LIST.map(s=>(
+                <button key={s.k} className="color-dot" onClick={()=>setChar(c=>({...c,skinKey:s.k}))}
+                  style={{ width:28, height:28, borderRadius:"50%", background:s.c, border:"2.5px solid",
+                    borderColor:char.skinKey===s.k?"white":"transparent",
+                    boxShadow:char.skinKey===s.k?"0 0 12px rgba(255,255,255,.4)":"none" }}/>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, color:"rgba(255,255,255,.3)", textTransform:"uppercase", marginBottom:10 }}>Hair</p>
+            <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+              {HAIR_LIST.map(h=>(
+                <button key={h.k} className="color-dot" onClick={()=>setChar(c=>({...c,hairKey:h.k}))}
+                  style={{ width:22, height:22, borderRadius:"50%", background:h.c, border:"2px solid",
+                    borderColor:char.hairKey===h.k?"white":"rgba(255,255,255,.12)",
+                    boxShadow:char.hairKey===h.k?"0 0 10px rgba(255,255,255,.5)":"none" }}/>
+              ))}
+            </div>
+          </div>
+        </div>
+        {/* Accent */}
+        <div>
+          <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, color:"rgba(255,255,255,.3)", textTransform:"uppercase", marginBottom:10 }}>Accent Color</p>
+          <div style={{ display:"flex", gap:8 }}>
+            {ACCENT_COLORS.map(c=>(
+              <button key={c} className="color-dot" onClick={()=>setChar(ch=>({...ch,color:c}))}
+                style={{ width:30, height:30, borderRadius:"50%", background:c, border:"2.5px solid",
+                  borderColor:char.color===c?"white":"transparent",
+                  boxShadow:char.color===c?`0 0 18px ${c}`:"none" }}/>
+            ))}
+          </div>
+        </div>
+        <button className="btn" onClick={onNext}
+          style={{ alignSelf:"flex-start", padding:"15px 44px", border:"1px solid rgba(255,255,255,.3)",
+            borderRadius:4, background:"rgba(255,255,255,.05)", color:"white",
+            fontFamily:"'Space Mono',monospace", fontSize:11, letterSpacing:6, textTransform:"uppercase",
+            boxShadow:"0 0 28px rgba(255,255,255,.06)" }}>
+          Choose World →
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SCREEN 2 — WORLD PICKER
+// ═══════════════════════════════════════════════════════════════════════════════
+const WORLDS_CFG = {
+  dark:  { label:"Dark",  sub:"Night · Aurora · Stars",  bg:"linear-gradient(135deg,#060614,#2d1b69)", accent:"#9B59B6", em:"🌙" },
+  light: { label:"Light", sub:"Day · Fields · Warmth",   bg:"linear-gradient(135deg,#87CEEB,#90EE90)", accent:"#F39C12", em:"☀️", dark:true },
+  rain:  { label:"Rain",  sub:"Storm · Street · Glow",   bg:"linear-gradient(135deg,#1a2840,#2d3f5c)", accent:"#5DADE2", em:"🌧️" },
+};
+
+const ScreenWorld = ({ world, setWorld, onNext, onBack, dims }) => (
+  <div style={{ width:"100%", height:"100%", display:"flex", flexDirection:"column",
+    alignItems:"center", justifyContent:"center", gap:48, animation:"screenIn .5s ease forwards" }}>
+    <div style={{ textAlign:"center" }}>
+      <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:6, color:"rgba(255,255,255,.3)", textTransform:"uppercase", marginBottom:12 }}>Step 02 / 03</p>
+      <h1 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(36px,6vw,68px)", fontWeight:300, letterSpacing:6, color:"white", textTransform:"uppercase", lineHeight:1 }}>
+        Choose your<br/><span style={{ fontStyle:"italic", color:"rgba(255,255,255,.4)" }}>World</span>
+      </h1>
+    </div>
+    <div style={{ display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center", width:"100%", maxWidth:860, padding:"0 24px" }}>
+      {Object.entries(WORLDS_CFG).map(([id, w]) => (
+        <button key={id} className="btn" onClick={()=>setWorld(id)}
+          style={{ flex:"1 1 220px", maxWidth:256, minHeight:210, borderRadius:14, background:w.bg,
+            border:"1px solid", borderColor:world===id?"rgba(255,255,255,.8)":"rgba(255,255,255,.08)",
+            cursor:"pointer", padding:28, display:"flex", flexDirection:"column",
+            alignItems:"center", justifyContent:"center", gap:12, position:"relative", overflow:"hidden",
+            transform:world===id?"scale(1.04)":"scale(1)",
+            boxShadow:world===id?`0 0 48px ${w.accent}50`:"0 4px 24px rgba(0,0,0,.4)",
+            transition:"all .3s" }}>
+          {world===id&&<div style={{ position:"absolute", inset:0, background:"rgba(255,255,255,.07)", borderRadius:13 }}/>}
+          {/* Mini world preview */}
+          <div style={{ width:"100%", height:90, borderRadius:8, overflow:"hidden", position:"relative", marginBottom:4 }}>
+            {id==="dark"&&<DarkWorld W={220} H={90}/>}
+            {id==="light"&&<LightWorld W={220} H={90}/>}
+            {id==="rain"&&<RainWorld W={220} H={90}/>}
+          </div>
+          <span style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:24, fontWeight:300,
+            letterSpacing:4, color:w.dark?"#1a1a2e":"white", textTransform:"uppercase" }}>{w.label}</span>
+          <span style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:2,
+            color:w.dark?"rgba(0,0,0,.5)":"rgba(255,255,255,.5)" }}>{w.sub}</span>
+          {world===id&&<div style={{ position:"absolute", top:12, right:14, fontFamily:"'Space Mono',monospace", fontSize:10, color:"white", opacity:.6 }}>✓</div>}
+        </button>
+      ))}
+    </div>
+    <div style={{ display:"flex", gap:14 }}>
+      <button className="btn" onClick={onBack}
+        style={{ padding:"13px 26px", border:"1px solid rgba(255,255,255,.12)", borderRadius:4,
+          background:"transparent", color:"rgba(255,255,255,.4)",
+          fontFamily:"'Space Mono',monospace", fontSize:10, letterSpacing:4, textTransform:"uppercase" }}>
+        ← Back
+      </button>
+      <button className="btn" onClick={onNext} disabled={!world}
+        style={{ padding:"15px 44px", border:"1px solid",
+          borderColor:world?"rgba(255,255,255,.4)":"rgba(255,255,255,.1)",
+          background:world?"rgba(255,255,255,.06)":"transparent",
+          borderRadius:4, color:world?"white":"rgba(255,255,255,.2)",
+          fontFamily:"'Space Mono',monospace", fontSize:10, letterSpacing:6, textTransform:"uppercase",
+          cursor:world?"pointer":"not-allowed", transition:"all .3s",
+          boxShadow:world?"0 0 28px rgba(255,255,255,.07)":"none" }}>
+        Compose Music →
+      </button>
+    </div>
+  </div>
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SCREEN 3 — MUSIC SEQUENCER
+// ═══════════════════════════════════════════════════════════════════════════════
+const SEQ_ROWS = [
+  { label:"Si",  note:"B4", freq:493.88, color:"#a78bfa", colorDim:"#3b2f6e" },
+  { label:"Sol", note:"G4", freq:392.00, color:"#60a5fa", colorDim:"#1e3a5f" },
+  { label:"Mi",  note:"E4", freq:329.63, color:"#34d399", colorDim:"#0f3d2a" },
+  { label:"Do",  note:"C4", freq:261.63, color:"#f9a8d4", colorDim:"#4a1f35" },
+];
+const SEQ_COLS = 8, MAX_NOTES = 6;
+const INSTRUMENTS = [
+  { id:"sine",     label:"Flute",   icon:"𝄞", desc:"Pure & airy"   },
+  { id:"triangle", label:"Harp",    icon:"♬", desc:"Warm & soft"   },
+  { id:"square",   label:"Organ",   icon:"♩", desc:"Rich & full"   },
+  { id:"sawtooth", label:"Strings", icon:"♪", desc:"Lush & flowing" },
+];
+let floatId = 0;
+
+const ScreenMusic = ({ grid, setGrid, instrument, setInstrument, bpm, setBpm, onNext, onBack, playNote, getCtx }) => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playCol, setPlayCol]     = useState(-1);
+  const [floaters, setFloaters]   = useState([]);
+  const loopRef = useRef(null), colRef = useRef(0);
+  const total = grid.flat().filter(Boolean).length;
+
+  const stopLoop = useCallback(() => { clearTimeout(loopRef.current); setIsPlaying(false); setPlayCol(-1); colRef.current = 0; }, []);
+
+  const startLoop = useCallback(() => {
+    const ctx = getCtx(); setIsPlaying(true);
+    const interval = (60 / bpm) * 1000 * .5;
+    const dur = interval * 2.2 / 1000;
+    const tick = () => {
+      const col = colRef.current % SEQ_COLS; setPlayCol(col);
+      const now = ctx.currentTime;
+      grid.forEach((row, ri) => { if (row[col]) playNote(SEQ_ROWS[ri].freq, instrument, dur, now); });
+      colRef.current++; loopRef.current = setTimeout(tick, interval);
+    };
+    tick();
+  }, [bpm, grid, instrument, playNote, getCtx]);
+
+  useEffect(() => { if (isPlaying) { stopLoop(); setTimeout(startLoop, 50); } }, [bpm, instrument]);
+  useEffect(() => () => clearTimeout(loopRef.current), []);
+
+  const toggle = (r, c, e) => {
+    const on = grid[r][c];
+    if (!on && total >= MAX_NOTES) return;
+    setGrid(g => g.map((row, ri) => row.map((v, ci) => ri===r&&ci===c ? !v : v)));
+    if (!on) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const id = floatId++;
+      setFloaters(f => [...f, { id, x: rect.left + rect.width/2, y: rect.top, color: SEQ_ROWS[r].color }]);
+      setTimeout(() => setFloaters(f => f.filter(n => n.id !== id)), 1200);
+    }
+  };
+
+  const stepW = 52;
+
+  return (
+    <div style={{ width:"100%", height:"100%", display:"flex", flexDirection:"column",
+      alignItems:"center", justifyContent:"center", animation:"screenIn .5s ease forwards" }}>
+      {/* Floating notes */}
+      {floaters.map(n => (
+        <div key={n.id} style={{ position:"fixed", left:n.x, top:n.y, pointerEvents:"none", zIndex:200,
+          color:n.color, fontSize:20, fontFamily:"serif", animation:"noteFloat 1.2s ease-out forwards" }}>♪</div>
+      ))}
+
+      <div style={{ width:"100%", maxWidth:840, padding:"0 24px", display:"flex", flexDirection:"column", gap:22 }}>
+        {/* Header */}
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
+          <div>
+            <p style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:6, color:"rgba(255,255,255,.3)", textTransform:"uppercase", marginBottom:8 }}>Step 03 / 03</p>
+            <h1 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(30px,4vw,48px)", fontWeight:300, letterSpacing:4, color:"white", textTransform:"uppercase", lineHeight:1 }}>
+              Compose your<br/><span style={{ fontStyle:"italic", color:"rgba(255,255,255,.4)" }}>Melody</span>
+            </h1>
+          </div>
+          <div style={{ textAlign:"right" }}>
+            <div style={{ display:"flex", gap:7, justifyContent:"flex-end", marginBottom:7 }}>
+              {Array.from({length:MAX_NOTES},(_,i)=>(
+                <div key={i} style={{ width:9, height:9, borderRadius:"50%", transition:"all .3s",
+                  background:total>i?"white":"rgba(255,255,255,.12)",
+                  boxShadow:total>i?"0 0 10px rgba(255,255,255,.6)":"none" }}/>
+              ))}
+            </div>
+            <span style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, color:"rgba(255,255,255,.3)", textTransform:"uppercase" }}>{total}/{MAX_NOTES} notes</span>
+          </div>
+        </div>
+
+        {/* Instruments */}
+        <div style={{ display:"flex", gap:8 }}>
+          {INSTRUMENTS.map(ins=>(
+            <button key={ins.id} className="btn" onClick={()=>setInstrument(ins.id)}
+              style={{ flex:1, padding:"9px 6px", border:"1px solid",
+                borderColor:instrument===ins.id?"rgba(255,255,255,.55)":"rgba(255,255,255,.08)",
+                borderRadius:8, background:instrument===ins.id?"rgba(255,255,255,.08)":"transparent",
+                color:instrument===ins.id?"white":"rgba(255,255,255,.35)", transition:"all .2s" }}>
+              <div style={{ fontSize:16, marginBottom:2 }}>{ins.icon}</div>
+              <div style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:2, textTransform:"uppercase" }}>{ins.label}</div>
+              <div style={{ fontFamily:"'Space Mono',monospace", fontSize:8, color:"rgba(255,255,255,.25)", marginTop:1, letterSpacing:1 }}>{ins.desc}</div>
+            </button>
+          ))}
+        </div>
+
+        {/* BPM */}
+        <div style={{ display:"flex", alignItems:"center", gap:16 }}>
+          <span style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, color:"rgba(255,255,255,.25)", textTransform:"uppercase", whiteSpace:"nowrap" }}>Tempo</span>
+          <input type="range" min="40" max="140" value={bpm} onChange={e=>setBpm(+e.target.value)}
+            style={{ flex:1, accentColor:"rgba(255,255,255,.6)", cursor:"pointer", height:3 }}/>
+          <span style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:24, fontWeight:300, color:"white", letterSpacing:2, minWidth:70, textAlign:"right" }}>
+            {bpm} <span style={{ fontSize:10, color:"rgba(255,255,255,.3)", fontFamily:"'Space Mono',monospace", letterSpacing:2 }}>BPM</span>
+          </span>
+        </div>
+
+        {/* Grid */}
+        <div style={{ position:"relative" }}>
+          <div style={{ display:"grid", gridTemplateColumns:`44px repeat(${SEQ_COLS},${stepW}px)`, gap:4, marginBottom:4 }}>
+            <div/>
+            {Array.from({length:SEQ_COLS},(_,i)=>(
+              <div key={i} style={{ textAlign:"center", fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:2,
+                color:playCol===i?"white":"rgba(255,255,255,.2)", transition:"color .1s",
+                fontWeight:playCol===i?"700":"400" }}>{i%2===0?i/2+1:"·"}</div>
+            ))}
+          </div>
+          {SEQ_ROWS.map((row,ri)=>(
+            <div key={ri} style={{ display:"grid", gridTemplateColumns:`44px repeat(${SEQ_COLS},${stepW}px)`, gap:4, marginBottom:4, alignItems:"center" }}>
+              <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", paddingRight:8, gap:1 }}>
+                <span style={{ fontFamily:"'Space Mono',monospace", fontSize:11, fontWeight:"700", color:row.color, letterSpacing:1 }}>{row.label}</span>
+                <span style={{ fontFamily:"'Space Mono',monospace", fontSize:7, color:"rgba(255,255,255,.2)", letterSpacing:1 }}>{row.note}</span>
+              </div>
+              {grid[ri].map((on,ci)=>{
+                const isAct = playCol===ci;
+                return (
+                  <button key={ci} className="cell" onClick={e=>toggle(ri,ci,e)}
+                    style={{ height:44, borderRadius:7, border:"1px solid",
+                      borderColor:on?row.color:isAct?"rgba(255,255,255,.2)":ci%2===0?"rgba(255,255,255,.07)":"rgba(255,255,255,.04)",
+                      background:on?`linear-gradient(135deg,${row.colorDim},${row.color}55)`:isAct?"rgba(255,255,255,.05)":ci%2===0?"rgba(255,255,255,.02)":"transparent",
+                      boxShadow:on?`0 0 16px ${row.color}55,inset 0 1px 0 rgba(255,255,255,.15)`:"none",
+                      cursor:on||total<MAX_NOTES?"pointer":"not-allowed",
+                      display:"flex", alignItems:"center", justifyContent:"center",
+                      position:"relative", overflow:"hidden",
+                      animation:on&&isAct?"activeCell .4s ease-out":"none" }}>
+                    {on&&<>
+                      <span style={{ fontSize:16, color:row.color, filter:`drop-shadow(0 0 5px ${row.color})`, animation:isAct?"shimmer .3s ease-in-out":"none" }}>♪</span>
+                      <div style={{ position:"absolute", inset:0, borderRadius:6, background:`radial-gradient(ellipse at center,${row.color}28 0%,transparent 70%)` }}/>
+                    </>}
+                    {isAct&&<div style={{ position:"absolute", inset:0, borderRadius:6, background:"rgba(255,255,255,.05)", animation:"shimmer .5s ease-in-out infinite" }}/>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {playCol>=0&&(
+            <div style={{ position:"absolute", top:0, bottom:0,
+              left:44+4+playCol*(stepW+4)-2, width:stepW+4,
+              borderRadius:7, background:"rgba(255,255,255,.04)", border:"1px solid rgba(255,255,255,.12)",
+              pointerEvents:"none", transition:"left .08s linear", animation:"playHead .5s ease-in-out infinite" }}/>
+          )}
+        </div>
+
+        {/* Controls */}
+        <div style={{ display:"flex", alignItems:"center", gap:14 }}>
+          <button className="btn" onClick={isPlaying?stopLoop:startLoop}
+            style={{ width:54, height:54, borderRadius:"50%", border:"1px solid",
+              borderColor:isPlaying?"rgba(255,100,100,.6)":"rgba(255,255,255,.3)",
+              background:isPlaying?"rgba(255,100,100,.12)":"rgba(255,255,255,.06)",
+              color:"white", fontSize:18, position:"relative",
+              boxShadow:isPlaying?"0 0 28px rgba(255,100,100,.3)":"0 0 18px rgba(255,255,255,.07)" }}>
+            {isPlaying?"■":"▶"}
+            {isPlaying&&<div style={{ position:"absolute", inset:-6, borderRadius:"50%", border:"1px solid rgba(255,100,100,.4)", animation:"pulseRing 1.2s ease-out infinite" }}/>}
+          </button>
+          <button className="btn" onClick={()=>{stopLoop();setGrid(Array(4).fill(null).map(()=>Array(SEQ_COLS).fill(false)));}}
+            style={{ padding:"9px 18px", border:"1px solid rgba(255,255,255,.1)", borderRadius:6,
+              background:"transparent", color:"rgba(255,255,255,.35)",
+              fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:3, textTransform:"uppercase" }}>
+            Clear
+          </button>
+          <button className="btn" onClick={()=>{
+            stopLoop();
+            const ng=Array(4).fill(null).map(()=>Array(SEQ_COLS).fill(false));
+            let cnt=0;
+            while(cnt<MAX_NOTES){const r=Math.floor(Math.random()*4),c=Math.floor(Math.random()*SEQ_COLS);if(!ng[r][c]){ng[r][c]=true;cnt++;}}
+            setGrid(ng);
+          }}
+            style={{ padding:"9px 18px", border:"1px solid rgba(255,255,255,.1)", borderRadius:6,
+              background:"transparent", color:"rgba(255,255,255,.35)",
+              fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:3, textTransform:"uppercase" }}>
+            ✦ Random
+          </button>
+          <button className="btn" onClick={onBack}
+            style={{ padding:"12px 22px", border:"1px solid rgba(255,255,255,.1)", borderRadius:4,
+              background:"transparent", color:"rgba(255,255,255,.4)",
+              fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:4, textTransform:"uppercase" }}>
+            ← Back
+          </button>
+          <button className="btn" onClick={()=>{stopLoop();onNext();}} disabled={total<1}
+            style={{ marginLeft:"auto", padding:"13px 36px", border:"1px solid",
+              borderColor:total>0?"rgba(255,255,255,.4)":"rgba(255,255,255,.1)",
+              background:total>0?"rgba(255,255,255,.07)":"transparent",
+              borderRadius:4, color:total>0?"white":"rgba(255,255,255,.2)",
+              fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:5, textTransform:"uppercase",
+              cursor:total>0?"pointer":"not-allowed", transition:"all .3s",
+              boxShadow:total>0?"0 0 28px rgba(255,255,255,.08)":"none" }}>
+            Enter the World →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SCREEN 4 — GAME
+// ═══════════════════════════════════════════════════════════════════════════════
+const ScreenGame = ({ character, world, grid, instrument, bpm, onRestart }) => {
+  const [posX, setPosX]       = useState(180);
+  const [frame, setFrame]     = useState(0);
+  const [facingL, setFacingL] = useState(false);
+  const [moving, setMoving]   = useState(false);
+  const [keys, setKeys]       = useState({});
+  const [score, setScore]     = useState(0);
+  const [alive, setAlive]     = useState(Array(8).fill(true));
+  const ITEMS = useRef([
+    { x:320, em:"🌲" },{ x:540, em:"🏠" },{ x:760, em:"🪨" },{ x:980, em:"🌵" },
+    { x:1200, em:"⛺" },{ x:1420, em:"🌟" },{ x:1640, em:"🦋" },{ x:1860, em:"🍄" }
+  ]).current;
+  const animRef = useRef(null), loopRef = useRef(null), audioRef = useRef(null);
+  const { playNote, getCtx } = useAudio();
+  const WORLD_W = 2200;
+  const World = WORLD_BG[world] || WORLD_BG.dark;
+
+  // Music loop
+  useEffect(() => {
+    const ctx = getCtx(); let step = 0;
+    const interval = (60 / bpm) * 1000 * .5;
+    const dur = interval * 2.2 / 1000;
+    const tick = () => {
+      const col = step % SEQ_COLS, now = ctx.currentTime;
+      grid.forEach((row, ri) => { if (row[col]) playNote(SEQ_ROWS[ri].freq, instrument, dur, now); });
+      step++; loopRef.current = setTimeout(tick, interval);
+    };
+    tick();
+    return () => clearTimeout(loopRef.current);
+  }, []);
+
+  // Input
+  useEffect(() => {
+    const d = e => setKeys(k => ({ ...k, [e.key]: true }));
+    const u = e => setKeys(k => ({ ...k, [e.key]: false }));
+    window.addEventListener("keydown", d); window.addEventListener("keyup", u);
+    return () => { window.removeEventListener("keydown", d); window.removeEventListener("keyup", u); };
+  }, []);
+
+  // Game loop
+  useEffect(() => {
+    const loop = () => {
+      let mv = false;
+      setPosX(x => {
+        let nx = x;
+        if (keys["ArrowLeft"] || keys["a"] || keys["A"])  { nx = Math.max(0, x - 4); setFacingL(true);  mv = true; }
+        if (keys["ArrowRight"] || keys["d"] || keys["D"]) { nx = Math.min(WORLD_W - 56, x + 4); setFacingL(false); mv = true; }
+        if (mv) setFrame(f => f + 1);
+        // collect
+        setAlive(prev => prev.map((a, i) => {
+          if (a && Math.abs(nx - ITEMS[i].x) < 44) { setScore(s => s + 10); return false; }
+          return a;
+        }));
+        return nx;
+      });
+      setMoving(mv);
+      animRef.current = requestAnimationFrame(loop);
+    };
+    animRef.current = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(animRef.current);
+  }, [keys]);
+
+  const camX = Math.max(0, Math.min(posX - 280, WORLD_W - 720));
+  const worldBg = { dark:"#07070f", light:"#87CEEB", rain:"#0d1828" };
+
+  return (
+    <div style={{ position:"relative", width:"100%", height:"100vh", overflow:"hidden", background:worldBg[world]||"#07070f" }}>
+      {/* Full world bg */}
+      <div style={{ position:"absolute", inset:0 }}>
+        <World W={window.innerWidth} H={window.innerHeight}/>
+      </div>
+
+      {/* HUD */}
+      <div style={{ position:"absolute", top:0, left:0, right:0, padding:"16px 28px",
+        display:"flex", justifyContent:"space-between", alignItems:"center", zIndex:10,
+        background:"linear-gradient(180deg,rgba(0,0,0,.65) 0%,transparent 100%)" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+          <span style={{ fontFamily:"'Space Mono',monospace", fontSize:10, letterSpacing:4,
+            color:"rgba(255,255,255,.35)", textTransform:"uppercase" }}>Score</span>
+          <span style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:30, fontWeight:300,
+            color:"white", letterSpacing:3 }}>{String(score).padStart(4,"0")}</span>
+        </div>
+        <span style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:3,
+          color:"rgba(255,255,255,.25)", textTransform:"uppercase" }}>← A · D →</span>
+        <button className="btn" onClick={onRestart}
+          style={{ fontFamily:"'Space Mono',monospace", fontSize:9, letterSpacing:3,
+            background:"none", border:"1px solid rgba(255,255,255,.18)",
+            borderRadius:4, padding:"7px 16px", color:"rgba(255,255,255,.5)",
+            cursor:"pointer", textTransform:"uppercase" }}>Restart</button>
+      </div>
+
+      {/* Scrolling world */}
+      <div style={{ position:"absolute", inset:0, overflow:"hidden" }}>
+        <div style={{ position:"absolute", bottom:0, left:0, height:"100%", width:`${WORLD_W}px`,
+          transform:`translateX(${-camX}px)`, transition:"transform .04s linear" }}>
+          {ITEMS.map((it, i) => alive[i] && (
+            <div key={i} style={{ position:"absolute", bottom:"30%", left:it.x,
+              fontSize:40, animation:"objectBob 2s ease-in-out infinite", animationDelay:`${i*.3}s`,
+              filter:"drop-shadow(2px 6px 10px rgba(0,0,0,.5))", zIndex:5 }}>
+              {it.em}
+            </div>
+          ))}
+          <div style={{ position:"absolute", bottom:"28%", left:posX, zIndex:6 }}>
+            <WalkChar character={character} moving={moving} facingLeft={facingL}/>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile controls */}
+      <div style={{ position:"absolute", bottom:24, left:"50%", transform:"translateX(-50%)",
+        display:"flex", gap:18, zIndex:10 }}>
+        {[["←","ArrowLeft"],["→","ArrowRight"]].map(([l,k])=>(
+          <button key={k}
+            onPointerDown={()=>setKeys(ks=>({...ks,[k]:true}))}
+            onPointerUp={()=>setKeys(ks=>({...ks,[k]:false}))}
+            onPointerLeave={()=>setKeys(ks=>({...ks,[k]:false}))}
+            style={{ width:62, height:62, borderRadius:"50%", border:"1px solid rgba(255,255,255,.22)",
+              background:"rgba(0,0,0,.5)", backdropFilter:"blur(10px)",
+              color:"white", fontSize:22, cursor:"pointer", userSelect:"none",
+              fontFamily:"'Space Mono',monospace" }}>
+            {l}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ROOT APP
+// ═══════════════════════════════════════════════════════════════════════════════
+function App() {
+  const [loaded, setLoaded]   = useState(false);
+  const [screen, setScreen]   = useState(0);
+  const [transitioning, setTr]= useState(false);
+  const [dims, setDims]       = useState({ w: 800, h: 500 });
+
+  const [char, setChar] = useState({
+    gender:"female", age:24, style:"elegant", color:"#e8a020", skinKey:"light", hairKey:"brown"
+  });
+  const [world, setWorld]         = useState(null);
+  const [grid, setGrid]           = useState(Array(4).fill(null).map(()=>Array(SEQ_COLS).fill(false)));
+  const [instrument, setInstrument] = useState("sine");
+  const [bpm, setBpm]             = useState(72);
+
+  const { playNote, getCtx } = useAudio();
+
+  useEffect(() => {
+    const update = () => setDims({ w: window.innerWidth, h: window.innerHeight });
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  const goNext = () => {
+    setTr(true);
+    setTimeout(() => { setScreen(s => s + 1); setTr(false); }, 380);
+  };
+  const goBack = () => {
+    setTr(true);
+    setTimeout(() => { setScreen(s => s - 1); setTr(false); }, 380);
+  };
+
+  const handleRestart = () => {
+    setGrid(Array(4).fill(null).map(()=>Array(SEQ_COLS).fill(false)));
+    setWorld(null);
+    setScreen(0);
+  };
+
+  if (screen === 3) return (
+    <>
+      <GlobalStyles/>
+      <ScreenGame character={char} world={world} grid={grid} instrument={instrument} bpm={bpm} onRestart={handleRestart}/>
+    </>
+  );
+
+  return (
+    <>
+      <GlobalStyles/>
+      {!loaded && <Preloader onDone={() => setLoaded(true)}/>}
+      <Stars count={38}/>
+      <NavBar screen={screen}/>
+
+      <div style={{
+        width:"100vw", height:"100vh", background:"#07070f",
+        display:"flex", alignItems:"center", justifyContent:"center",
+        position:"relative", overflow:"hidden",
+        opacity: transitioning ? 0 : 1, transform: transitioning ? "translateY(-16px)" : "translateY(0)",
+        transition: "opacity .38s ease, transform .38s ease"
+      }}>
+        {screen === 0 && <ScreenChar char={char} setChar={setChar} onNext={goNext}/>}
+        {screen === 1 && <ScreenWorld world={world} setWorld={setWorld} onNext={goNext} onBack={goBack} dims={dims}/>}
+        {screen === 2 && (
+          <ScreenMusic
+            grid={grid} setGrid={setGrid}
+            instrument={instrument} setInstrument={setInstrument}
+            bpm={bpm} setBpm={setBpm}
+            onNext={goNext} onBack={goBack}
+            playNote={playNote} getCtx={getCtx}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+window.__WandererApp = App;
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
